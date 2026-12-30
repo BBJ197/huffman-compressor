@@ -1,9 +1,9 @@
-with open("notes.txt", "rb") as f:
-    data = f.read()
+with open("notes.txt", "rb") as file:
+    data = file.read()
 
-f = {}
+file = {}
 for i in data:
-    f[i] = f.setdefault(i, 0) + 1
+    file[i] = file.setdefault(i, 0) + 1
 
 class Node:
     def __init__(self, val, frq):
@@ -14,8 +14,8 @@ class Node:
         self.right = None
     
 tree = []
-for i in f:
-    tree.append(Node(i, f[i]))
+for i in file:
+    tree.append(Node(i, file[i]))
 
 while len(tree)>1:
     tree.sort(key=lambda node: (node.frq, node.min_byte))
@@ -27,17 +27,25 @@ while len(tree)>1:
     tree[-1].right = rightNode
 
 codes = {}
-
-def code(node, cd = ""):
+def encode(node, cd = ""):
     if node.left is not None: 
-        code(node.left, cd + "0") 
+        encode(node.left, cd + "0") 
     if node.right is not None:
-        code(node.right, cd + "1")
+        encode(node.right, cd + "1")
     if node.left is None and node.right is None:
         codes[node.val] = cd
-code(tree[-1])
+        
+encode(tree[-1])
 
 Scode = ""
 for i in data:
     Scode += codes[i]
-print (Scode)
+
+codeByts = []
+j = 0
+while len(Scode) % 8 != 0:
+    Scode += "0"
+for i in range(8,len(Scode)+1,8):
+    codeByts.append(int (Scode[j:i], 2))
+    j = i
+print (codeByts)
