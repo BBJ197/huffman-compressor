@@ -26,5 +26,16 @@ while len(tree)>1:
     tree[-1].left = leftNode
     tree[-1].right = rightNode
 
-for i in tree:
-    print(i.val, i.frq)
+codes = {}
+
+def code(node, cd = ""):
+    if node.left is not None: 
+        code(node.left, cd + "0") 
+    if node.right is not None:
+        code(node.right, cd + "1")
+    if node.left is None and node.right is None:
+        codes[node.val] = cd
+
+code(tree[-1])
+for i in codes:
+    print(i, codes[i])
