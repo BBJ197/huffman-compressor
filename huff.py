@@ -35,7 +35,9 @@ def code(node, cd = ""):
         code(node.right, cd + "1")
     if node.left is None and node.right is None:
         codes[node.val] = cd
-
 code(tree[-1])
-for i in codes:
-    print(i, codes[i])
+
+Scode = ""
+for i in data:
+    Scode += codes[i]
+print (Scode)
