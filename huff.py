@@ -1,9 +1,9 @@
 with open("notes.txt", "rb") as file:
     data = file.read()
 
-file = {}
+frequency = {}
 for i in data:
-    file[i] = file.setdefault(i, 0) + 1
+    frequency[i] = frequency.setdefault(i, 0) + 1
 
 class Node:
     def __init__(self, val, frq):
@@ -14,8 +14,8 @@ class Node:
         self.right = None
     
 tree = []
-for i in file:
-    tree.append(Node(i, file[i]))
+for i in frequency:
+    tree.append(Node(i, frequency[i]))
 
 while len(tree)>1:
     tree.sort(key=lambda node: (node.frq, node.min_byte))
@@ -34,9 +34,11 @@ def encode(node, cd = ""):
         encode(node.right, cd + "1")
     if node.left is None and node.right is None:
         codes[node.val] = cd
-        
-encode(tree[-1])
 
+if tree != []:
+    encode(tree[-1])
+else:
+    print("File is empty")
 Scode = ""
 for i in data:
     Scode += codes[i]
