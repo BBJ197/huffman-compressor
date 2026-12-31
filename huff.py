@@ -1,4 +1,5 @@
 import sys
+import math
 
 class Node:
     def __init__(self, val, frq):
@@ -115,11 +116,11 @@ def compress(input_path, output_path):
 def decompress(input_path, output_path):
     with open(input_path, "rb") as file:
             if file.readline() != b"HUF1\n": 
-                raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+                raise ValueError("Unable to decompress file!\n\n\tReason: Invalid signature")
 
             count = file.readline()[:-1]
-            if not count.isdigit():
-                raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+            if not count.isdigit() or int(count) > 256:
+                raise ValueError("Unable to decompress file!\n\n\tReason: Invalid symbol count")
             
             count = int(count)
 
@@ -128,17 +129,17 @@ def decompress(input_path, output_path):
             for i in range(count):
                 line = file.readline()
                 if not line.endswith(b"\n"):
-                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Missing or invalid frequency table entry")
 
                 line = line[:-1].split(b" ")
                 if not len(line) == 2 or not line[0].isdigit() or not line[1].isdigit():
-                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Missing or invalid frequency table entry")
         
                 byte = int(line[0])
                 freq = int(line[1])
 
                 if last >= byte or byte > 255 or freq == 0:
-                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Invalid byte value or frequency")
 
                 frequency[byte] = freq
                 last = byte
@@ -147,12 +148,12 @@ def decompress(input_path, output_path):
 
             if count == 0:
                 if not payload == b"":
-                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Unexpected data after header")
 
                 data = payload
             elif count == 1:
                 if not payload == b"":
-                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Unexpected data after header")
 
                 byte = list(frequency)[0]
                 freq = frequency[byte]
@@ -162,8 +163,18 @@ def decompress(input_path, output_path):
                 data = decode(payload, frequency)
                 total = sum(frequency.values())
                 if len(data) < total:
-                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Compressed data is incomplete")
 
+                codes = extract_codes(build_tree(frequency)[0])
+                correct_length = 0
+                for code in codes:
+                    correct_length += len(codes[code]) * frequency[code]
+
+                correct_length = math.ceil(correct_length / 8)
+
+                if len(payload) > correct_length:
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Invalid compressed data")
+                
                 data = data[:total]
 
             with open(output_path, "wb") as file2:
