@@ -66,6 +66,24 @@ def encode(data, tree):
 
     return bytes(codeBytes)
 
+def decode(payload, frequency):
+    data = bytearray()
+    root = build_tree(frequency)[0]
+    cur_node = root
+
+    for byte in payload:
+        for bit in format(byte, "08b"):
+            if bit == "0":
+                cur_node = cur_node.left
+            elif bit == "1":
+                cur_node = cur_node.right
+
+            if not cur_node.left and not cur_node.right:
+                data.append(cur_node.val)
+                cur_node = root
+
+    return data
+
 def compress(input_path, output_path):
     with open(input_path, "rb") as file:
         data = file.read()
@@ -95,19 +113,76 @@ def compress(input_path, output_path):
         print(f"Saved size: {(100*(1 - archive/original)):.2f}%")
 
 def decompress(input_path, output_path):
-    pass
+    with open(input_path, "rb") as file:
+            if file.readline() != b"HUF1\n": 
+                raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+
+            count = file.readline()[:-1]
+            if not count.isdigit():
+                raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+            
+            count = int(count)
+
+            frequency = {}
+            last = -1
+            for i in range(count):
+                line = file.readline()
+                if not line.endswith(b"\n"):
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+
+                line = line[:-1].split(b" ")
+                if not len(line) == 2 or not line[0].isdigit() or not line[1].isdigit():
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+        
+                byte = int(line[0])
+                freq = int(line[1])
+
+                if last >= byte or byte > 255 or freq == 0:
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+
+                frequency[byte] = freq
+                last = byte
+
+            payload = file.read()
+
+            if count == 0:
+                if not payload == b"":
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+
+                data = payload
+            elif count == 1:
+                if not payload == b"":
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+
+                byte = list(frequency)[0]
+                freq = frequency[byte]
+                data = freq * bytes([byte])
+
+            else:
+                data = decode(payload, frequency)
+                total = sum(frequency.values())
+                if len(data) < total:
+                    raise ValueError("Unable to decompress file!\n\n\tReason: Damaged file")
+
+                data = data[:total]
+
+            with open(output_path, "wb") as file2:
+                file2.write(data)
 
 def main():
     if len(sys.argv) != 4:
         print("Invalid command usage!\n\n\tUsage: python huff.py <command: compress or decompress> <source_file_path> <destination_file_path>")
         sys.exit(1)
 
-    if sys.argv[1] == "compress":
-        compress(sys.argv[2], sys.argv[3])
-    elif sys.argv[1] == "decompress":
-        decompress(sys.argv[2], sys.argv[3])
-    else:
-        print("Invalid command usage!\n\n\tUsage: python huff.py <command: compress or decompress> <source_file_path> <destination_file_path>")
+    try: 
+        if sys.argv[1] == "compress":
+            compress(sys.argv[2], sys.argv[3])
+        elif sys.argv[1] == "decompress":
+            decompress(sys.argv[2], sys.argv[3])
+        else:
+            raise ValueError("Invalid command usage!\n\n\tUsage: python huff.py <command: compress or decompress> <source_file_path> <destination_file_path>")
+    except(ValueError, OSError) as error:
+        print(error)
         sys.exit(1)
 
 if __name__ == "__main__":
